@@ -72,26 +72,38 @@ fn crc_poly() -> int {
 /// assert!(crc32(Vec::new()) == 0);
 /// ```
 fn crc32(Vec<byte> data) -> int {
-    let poly = crc_poly();
+    let table = crc_table();
     let mask = u32_mask();
     let crc = mask;
     let i = 0;
-    while i < data.len() {
-        crc = crc ^ (data[i] as int);
-        let b = 0;
-        let eight: int = 8;
-        while b < eight {
-            if (crc & 1) == 1 {
-                crc = (crc >> 1) ^ poly;
-            } else {
-                crc = crc >> 1;
-            }
-            b = b + 1;
-        }
-        crc = crc & mask;
+    let n = data.len();
+    while i < n {
+        crc = table[(crc ^ (data[i] as int)) & 255] ^ (crc >> 8);
         i = i + 1;
     }
     return (crc ^ mask) & mask;
+}
+
+// The CRC of each byte value, for a byte at a time.
+fn crc_table() -> Vec<int> {
+    let poly = crc_poly();
+    let t: Vec<int> = Vec::with_capacity(256);
+    let v = 0;
+    while v < 256 {
+        let c = v;
+        let b = 0;
+        while b < 8 {
+            if (c & 1) == 1 {
+                c = (c >> 1) ^ poly;
+            } else {
+                c = c >> 1;
+            }
+            b = b + 1;
+        }
+        t.push(c);
+        v = v + 1;
+    }
+    return t;
 }
 
 fn put_u32_le(Vec<byte> out, int n) {
